@@ -5,9 +5,9 @@ from flights.services.base import NormalizedBookingOffer
 
 AIRLINE_BOOKING_URLS = {
     "6E": ("IndiGo", "https://www.goindigo.in/", "goindigo.in"),
-    "AI": ("Air India", "https://www.airindia.com/", "airindia.com"),
+    "AI": ("Air India", "https://www.airindia.com/in/en/book", "airindia.com"),
     "IX": ("Air India Express", "https://www.airindiaexpress.com/", "airindiaexpress.com"),
-    "UK": ("Vistara", "https://www.airindia.com/", "airindia.com"),
+    "UK": ("Vistara", "https://www.airindia.com/in/en/book", "airindia.com"),
     "QP": ("Akasa Air", "https://www.akasaair.com/", "akasaair.com"),
     "SG": ("SpiceJet", "https://www.spicejet.com/", "spicejet.com"),
     "EK": ("Emirates", "https://www.emirates.com/", "emirates.com"),
@@ -213,7 +213,7 @@ def build_ota_search_url(
         return "https://www.goindigo.in/"
 
     if provider_name == "Air India":
-        return "https://www.airindia.com/"
+        return "https://www.airindia.com/in/en/book"
 
     code = (airline_code or "").upper()
     if code in AIRLINE_BOOKING_URLS:

@@ -122,6 +122,9 @@
                           <span class="fc-provider-pill">Airline Official Website</span>
                         {% endif %}
                       </div>
+                      {% if offer.provider_name == 'Air India' or offer.provider_name == 'IndiGo' %}
+                        <div class="small text-muted mt-1">Official booking engine (re-enter route/date if required by airline)</div>
+                      {% endif %}
                     </div>
                   </div>
                 </td>

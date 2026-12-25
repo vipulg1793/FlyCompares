@@ -377,6 +377,9 @@ def fetch_ignav_booking_offers(itinerary, user=None) -> ProviderComparisonResult
                             curr = pobj.get("currency") or curr
                     except (InvalidOperation, TypeError):
                         pass
+                raw_url = str(link.get("url") or "").strip()
+                if raw_url.rstrip("/") in ("https://www.airindia.com", "https://airindia.com", "http://www.airindia.com"):
+                    raw_url = "https://www.airindia.com/in/en/book"
                 offers.append(
                     NormalizedBookingOffer(
                         source_api="Ignav",
@@ -387,7 +390,7 @@ def fetch_ignav_booking_offers(itinerary, user=None) -> ProviderComparisonResult
                         currency=str(curr),
                         price_status="verified" if amt is not None else "unavailable",
                         baggage_info=_format_ignav_baggage(None, link.get("baggage_pricing")) or itinerary.baggage_info,
-                        booking_url=str(link.get("url") or ""),
+                        booking_url=raw_url,
                         specificity=str(link.get("specificity") or "exact_flight"),
                     )
                 )
