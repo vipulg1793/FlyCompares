@@ -388,10 +388,29 @@ def fetch_duffel_offer_details(itinerary, user=None) -> ProviderComparisonResult
         currency = str(offer.get("total_currency") or itinerary.currency)
         tax_amount = offer.get("tax_amount")
 
-        from .booking_sites import AIRLINE_BOOKING_URLS
+        from .booking_sites import AIRLINE_BOOKING_URLS, build_ota_search_url
 
         airline_code = str(owner.get("iata_code") or itinerary.airline_code).upper()
-        booking_url = AIRLINE_BOOKING_URLS.get(airline_code, ("", ""))[1]
+        provider_name = str(owner.get("name") or itinerary.airline_name)
+        search = itinerary.search
+        if airline_code == "6E" or provider_name.lower() == "indigo":
+            booking_url = build_ota_search_url(
+                "IndiGo",
+                origin_code=itinerary.origin_code,
+                destination_code=itinerary.destination_code,
+                departure_date=search.departure_date.isoformat(),
+                return_date=search.return_date.isoformat() if search.return_date else None,
+                trip_type=search.trip_type,
+                adults=search.adults,
+                children=search.children,
+                infants=search.infants,
+                travel_class=itinerary.cabin_class,
+                airline_code=airline_code,
+                flight_number=itinerary.flight_number,
+                currency=currency,
+            )
+        else:
+            booking_url = AIRLINE_BOOKING_URLS.get(airline_code, ("", ""))[1]
 
         logs.append(
             {

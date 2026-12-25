@@ -122,8 +122,10 @@
                           <span class="fc-provider-pill">Airline Official Website</span>
                         {% endif %}
                       </div>
-                      {% if offer.provider_name == 'Air India' or offer.provider_name == 'IndiGo' %}
+                      {% if offer.provider_name == 'Air India' %}
                         <div class="small text-muted mt-1">Official booking engine (re-enter route/date if required by airline)</div>
+                      {% elif offer.provider_name == 'IndiGo' %}
+                        <div class="small text-muted mt-1">Opens IndiGo with route, date, passengers &amp; flight {{ itinerary.flight_number }} (select fare on IndiGo to complete booking)</div>
                       {% endif %}
                     </div>
                   </div>

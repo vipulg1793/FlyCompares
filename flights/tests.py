@@ -191,9 +191,13 @@ class DuffelAndSerpApiWorkflowTests(TestCase):
             self.client.post(reverse("flights:toggle_save", args=[itinerary.id]))
             self.assertTrue(SavedComparison.objects.filter(user=user, itinerary=itinerary).exists())
 
+            expected_indigo_url = (
+                f"https://www.goindigo.in/flight-select-redirection.html"
+                f"?flightNumber=204&fareType=B#amd/del/{date.fromisoformat(dep).strftime('%Y%m%d')}/INR/100z"
+            )
             book_resp = self.client.get(reverse("flights:book_provider", args=[priced[0].id]))
             self.assertEqual(book_resp.status_code, 302)
-            self.assertEqual(book_resp["Location"], "https://www.goindigo.in/")
+            self.assertEqual(book_resp["Location"], expected_indigo_url)
             self.assertEqual(BookingClick.objects.filter(provider_name="IndiGo").count(), 1)
 
     def test_flask_flight_api_health_and_validation(self):

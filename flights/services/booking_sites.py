@@ -123,6 +123,8 @@ def build_ota_search_url(
     infants: int = 0,
     travel_class: str = "economy",
     airline_code: str = "",
+    flight_number: str = "",
+    currency: str = "INR",
 ) -> str:
     """Build an itinerary-aware booking/search URL for genuine Indian & global booking websites."""
     origin = (origin_code or "").upper()
@@ -210,6 +212,19 @@ def build_ota_search_url(
         return "https://www.yatra.com/flights"
 
     if provider_name == "IndiGo":
+        dep_ymd = _format_yyyymmdd(departure_date)
+        if origin and dest and dep_ymd:
+            raw_fn = (flight_number or "").strip().upper()
+            if raw_fn.startswith("6E"):
+                raw_fn = raw_fn[2:]
+            flight_digits = "".join(ch for ch in raw_fn if ch.isdigit())
+            curr = (currency or "INR").upper()
+            pax_code = f"{max(1, int(adults or 1))}{max(0, int(children or 0))}{max(0, int(infants or 0))}z"
+            query = {"flightNumber": flight_digits, "fareType": "B"} if flight_digits else {"fareType": "B"}
+            return (
+                f"https://www.goindigo.in/flight-select-redirection.html"
+                f"?{urlencode(query)}#{origin.lower()}/{dest.lower()}/{dep_ymd}/{curr}/{pax_code}"
+            )
         return "https://www.goindigo.in/"
 
     if provider_name == "Air India":
@@ -250,6 +265,7 @@ def build_direct_booking_links_for_search(search) -> list[dict]:
             children=search.children,
             infants=search.infants,
             travel_class=search.travel_class,
+            currency=search.currency,
         )
         links.append(
             {
@@ -258,7 +274,7 @@ def build_direct_booking_links_for_search(search) -> list[dict]:
                 "url": url,
                 "note": (
                     "Pre-filled route, dates & passengers"
-                    if site in ("MakeMyTrip", "Goibibo", "Cleartrip", "Paytm", "ixigo")
+                    if site in ("MakeMyTrip", "Goibibo", "Cleartrip", "Paytm", "ixigo", "IndiGo")
                     else "Official booking website"
                 ),
             }
@@ -315,6 +331,8 @@ def append_unavailable_genuine_providers(
             infants=search.infants,
             travel_class=itinerary.cabin_class,
             airline_code=airline_code,
+            flight_number=itinerary.flight_number,
+            currency=itinerary.currency,
         )
         enriched.append(
             NormalizedBookingOffer(
