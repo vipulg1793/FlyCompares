@@ -11,7 +11,7 @@ class FlightSearchForm(forms.Form):
     CABIN_CHOICES = [
         ("economy", "Economy"),
         ("premium_economy", "Premium Economy"),
-        ("business", "Business"),
+        ("business", "Business Class"),
         ("first", "First Class"),
     ]
 

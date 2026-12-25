@@ -1,7 +1,24 @@
 from datetime import date
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlparse
 
 from flights.services.base import NormalizedBookingOffer
+
+
+def unwrap_tracking_redirect_url(url: str) -> str:
+    """
+    Unwrap broken third-party ad-click wrappers (such as d.adx.io/dclicks?...&xu=...)
+    to extract the direct target booking URL (e.g. cleartrip.com/flights/initiate-booking).
+    """
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    parsed = urlparse(raw)
+    if parsed.netloc.lower() in ("d.adx.io", "adx.io"):
+        target = (parse_qs(parsed.query).get("xu") or [""])[0].strip()
+        target_parsed = urlparse(target)
+        if target and target_parsed.scheme in ("http", "https"):
+            return target
+    return raw
 
 AIRLINE_BOOKING_URLS = {
     "6E": ("IndiGo", "https://www.goindigo.in/", "goindigo.in"),

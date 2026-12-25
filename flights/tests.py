@@ -240,3 +240,17 @@ class DuffelAndSerpApiWorkflowTests(TestCase):
         )
         self.assertFalse(bad_round_trip.is_valid())
         self.assertIn("return_date", bad_round_trip.errors)
+
+    def test_cleartrip_adx_unwrap_and_business_class_label(self):
+        from flights.services.booking_sites import unwrap_tracking_redirect_url
+
+        wrapped = (
+            "https://d.adx.io/dclicks?xd=30&xnw=xad&xu="
+            "https%3A%2F%2Fwww.cleartrip.com%2Fflights%2Finitiate-booking%3Ffrom%3DAMD%26to%3DDEL"
+        )
+        self.assertEqual(
+            unwrap_tracking_redirect_url(wrapped),
+            "https://www.cleartrip.com/flights/initiate-booking?from=AMD&to=DEL",
+        )
+        cabin_labels = dict(FlightSearchForm.CABIN_CHOICES)
+        self.assertEqual(cabin_labels["business"], "Business Class")

@@ -377,7 +377,9 @@ def fetch_ignav_booking_offers(itinerary, user=None) -> ProviderComparisonResult
                             curr = pobj.get("currency") or curr
                     except (InvalidOperation, TypeError):
                         pass
-                raw_url = str(link.get("url") or "").strip()
+                from .booking_sites import unwrap_tracking_redirect_url
+
+                raw_url = unwrap_tracking_redirect_url(str(link.get("url") or "").strip())
                 if raw_url.rstrip("/") in ("https://www.airindia.com", "https://airindia.com", "http://www.airindia.com"):
                     raw_url = "https://www.airindia.com/in/en/book"
                 offers.append(

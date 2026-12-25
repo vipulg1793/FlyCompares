@@ -377,14 +377,17 @@ def book_provider_offer_view(request, offer_id: int):
     Validate booking URL returned by the API, record click in PostgreSQL/SQLite,
     and redirect directly to the selected booking provider's website.
     """
+    from .services.booking_sites import unwrap_tracking_redirect_url
+
     offer = get_object_or_404(
         ProviderBookingOffer.objects.select_related("itinerary", "itinerary__search"),
         pk=offer_id,
     )
     itinerary = offer.itinerary
-    parsed = urlparse(offer.booking_url or "")
+    target_url = unwrap_tracking_redirect_url(offer.booking_url or "")
+    parsed = urlparse(target_url)
 
-    if not offer.booking_url or parsed.scheme not in ("http", "https"):
+    if not target_url or parsed.scheme not in ("http", "https"):
         messages.error(
             request,
             f"Booking URL is currently unavailable for {offer.provider_name}. Please choose another provider or refresh live prices.",
@@ -404,11 +407,11 @@ def book_provider_offer_view(request, offer_id: int):
         destination_code=itinerary.destination_code,
         price=offer.total_price,
         currency=offer.currency,
-        booking_url=offer.booking_url,
+        booking_url=target_url,
         ip_address=_client_ip(request),
         user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:300],
     )
-    return HttpResponseRedirect(offer.booking_url)
+    return HttpResponseRedirect(target_url)
 
 
 @login_required
