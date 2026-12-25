@@ -45,7 +45,10 @@
               {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors|striptags }}</div>{% endif %}
             </div>
           </div>
-          <button type="submit" class="btn btn-fc-primary w-100 py-2 mt-4">Register Account</button>
+          <p class="small text-muted mt-3 mb-0">
+            By creating an account, your flight searches and booking redirects are saved to your profile for trip history and analytics.
+          </p>
+          <button type="submit" class="btn btn-fc-primary w-100 py-2 mt-3">Register Account</button>
         </form>
 
         <hr class="my-4 border-secondary-subtle">

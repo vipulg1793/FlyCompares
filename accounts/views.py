@@ -12,15 +12,24 @@ from .forms import CustomerLoginForm, CustomerProfileForm, CustomerRegistrationF
 from .models import CustomerProfile
 
 
+def _claim_anonymous_activity(request, user, prev_session_key: str | None) -> None:
+    """Associate prior anonymous searches and viewed flights from this session with the authenticated user."""
+    if not prev_session_key:
+        return
+    FlightSearch.objects.filter(user__isnull=True, session_key=prev_session_key).update(user=user)
+
+
 def register_view(request):
     if request.user.is_authenticated:
         return redirect("core:home")
 
     if request.method == "POST":
+        prev_session_key = request.session.session_key
         form = CustomerRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
             login(request, user)
+            _claim_anonymous_activity(request, user, prev_session_key)
             messages.success(
                 request,
                 f"Welcome to FlyCompare, {user.customer_profile.full_name}! Your account has been created.",
@@ -40,12 +49,14 @@ def login_view(request):
         return redirect("core:home")
 
     if request.method == "POST":
+        prev_session_key = request.session.session_key
         if (request.POST.get("username") or "").strip() == "Admin2027":
             call_command("ensure_admin")
         form = CustomerLoginForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
             login(request, user)
+            _claim_anonymous_activity(request, user, prev_session_key)
             messages.success(request, f"Welcome back, {user.username}!")
             next_url = request.POST.get("next") or request.GET.get("next") or ""
             if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):

@@ -7,6 +7,9 @@ an automatic or explicit SQLite fallback (DB_ENGINE=sqlite) for local demos.
 
 import os
 from pathlib import Path
+from urllib.parse import urlparse
+
+import dj_database_url
 
 try:
     from dotenv import load_dotenv
@@ -84,10 +87,22 @@ TEMPLATES = [
 WSGI_APPLICATION = "flycompare.wsgi.application"
 ASGI_APPLICATION = "flycompare.asgi.application"
 
-# Database configuration: PostgreSQL primary, SQLite fallback
+# Database configuration: Render DATABASE_URL primary, DB_ENGINE=postgresql, or SQLite local fallback
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").strip().lower()
 
-if DB_ENGINE in ("postgres", "postgresql"):
+if DATABASE_URL:
+    parsed_db = urlparse(DATABASE_URL)
+    ssl_required = bool(parsed_db.hostname and parsed_db.hostname.endswith(".render.com"))
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=ssl_required,
+        )
+    }
+elif DB_ENGINE in ("postgres", "postgresql"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -181,8 +196,8 @@ OPENSKY_PASSWORD = os.environ.get("OPENSKY_PASSWORD", "").strip()
 PNR_API_BASE_URL = os.environ.get("PNR_API_BASE_URL", "").strip().rstrip("/")
 PNR_API_KEY = os.environ.get("PNR_API_KEY", "").strip()
 
-# Power BI Live Feed Token (for Power BI Desktop -> Get Data -> From Web)
-POWERBI_API_TOKEN = os.environ.get("POWERBI_API_TOKEN", "flycompare-powerbi-2027").strip()
+# Power BI Live Feed Token (set POWERBI_API_TOKEN in environment for external Power BI Web feed)
+POWERBI_API_TOKEN = os.environ.get("POWERBI_API_TOKEN", "").strip()
 
 LOGGING = {
     "version": 1,

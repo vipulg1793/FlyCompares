@@ -98,6 +98,7 @@ SELECT
     cp.mobile_number,
     cp.preferred_airport,
     cp.preferred_currency,
+    u.is_active AS account_active,
     cp.created_at AS joined_at,
     COUNT(DISTINCT fs.id) AS total_searches,
     COUNT(DISTINCT bc.id) AS total_bookings
@@ -105,7 +106,31 @@ FROM accounts_customerprofile cp
 JOIN auth_user u ON u.id = cp.user_id
 LEFT JOIN flights_flightsearch fs ON fs.user_id = u.id
 LEFT JOIN flights_bookingclick bc ON bc.user_id = u.id
-GROUP BY cp.id, u.username, cp.full_name, cp.email, cp.mobile_number, cp.preferred_airport, cp.preferred_currency, cp.created_at;
+GROUP BY cp.id, u.username, cp.full_name, cp.email, cp.mobile_number, cp.preferred_airport, cp.preferred_currency, u.is_active, cp.created_at;
+
+CREATE OR REPLACE VIEW vw_powerbi_customer_searches AS
+SELECT
+    fs.id AS search_id,
+    fs.created_at AS searched_at,
+    u.id AS customer_user_id,
+    COALESCE(u.username, 'Guest') AS customer_login_id,
+    COALESCE(cp.full_name, u.username, 'Guest') AS customer_name,
+    COALESCE(cp.email, u.email, '') AS customer_email,
+    fs.origin_code,
+    fs.destination_code,
+    fs.departure_date,
+    fs.return_date,
+    fs.trip_type,
+    fs.adults,
+    fs.children,
+    fs.infants,
+    fs.travel_class,
+    fs.results_count,
+    fs.cheapest_price,
+    fs.currency
+FROM flights_flightsearch fs
+LEFT JOIN auth_user u ON u.id = fs.user_id
+LEFT JOIN accounts_customerprofile cp ON cp.user_id = u.id;
 
 CREATE OR REPLACE VIEW vw_powerbi_customer_bookings AS
 SELECT
