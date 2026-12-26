@@ -1,3 +1,5 @@
+import base64
+import json
 from datetime import date
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -27,7 +29,8 @@ AIRLINE_BOOKING_URLS = {
     "UK": ("Vistara", "https://www.airindia.com/in/en/book", "airindia.com"),
     "QP": ("Akasa Air", "https://www.akasaair.com/", "akasaair.com"),
     "SG": ("SpiceJet", "https://www.spicejet.com/", "spicejet.com"),
-    "EK": ("Emirates", "https://www.emirates.com/", "emirates.com"),
+    "EK": ("Emirates", "https://www.emirates.com/in/english/book/", "emirates.com"),
+    "UL": ("SriLankan Airlines", "https://www.srilankan.com/en_uk/plan-and-book/book-flights", "srilankan.com"),
     "QR": ("Qatar Airways", "https://www.qatarairways.com/", "qatarairways.com"),
     "EY": ("Etihad Airways", "https://www.etihad.com/", "etihad.com"),
     "BA": ("British Airways", "https://www.britishairways.com/", "britishairways.com"),
@@ -49,6 +52,7 @@ PROVIDER_DOMAINS = {
     "Akasa Air": "akasaair.com",
     "SpiceJet": "spicejet.com",
     "Emirates": "emirates.com",
+    "SriLankan Airlines": "srilankan.com",
     "Qatar Airways": "qatarairways.com",
     "British Airways": "britishairways.com",
     "Lufthansa": "lufthansa.com",
@@ -247,6 +251,50 @@ def build_ota_search_url(
     if provider_name == "Air India":
         return "https://www.airindia.com/in/en/book"
 
+    if provider_name == "Emirates":
+        dep_iso = str(departure_date or "")[:10]
+        if origin and dest and dep_iso:
+            cabin_map = {"economy": "Y", "premium_economy": "W", "business": "J", "first": "F"}
+            cabin = cabin_map.get(travel_class, "Y")
+            passengers = [{"type": "ADT", "count": max(1, int(adults or 1))}]
+            if int(children or 0) > 0:
+                passengers.append({"type": "CHD", "count": int(children)})
+            if int(infants or 0) > 0:
+                passengers.append({"type": "INF", "count": int(infants)})
+            segments = [
+                {
+                    "departure": origin,
+                    "arrival": dest,
+                    "travelDate": dep_iso,
+                    "cabinClass": cabin,
+                }
+            ]
+            if is_round and return_date:
+                segments.append(
+                    {
+                        "departure": dest,
+                        "arrival": origin,
+                        "travelDate": str(return_date)[:10],
+                        "cabinClass": cabin,
+                    }
+                )
+            payload = {
+                "journeyType": "RETURN" if (is_round and return_date) else "ONEWAY",
+                "bookingType": "REVENUE",
+                "passengers": passengers,
+                "segments": segments,
+                "referrer": "/book",
+            }
+            encoded = base64.b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii")
+            return f"https://www.emirates.com/booking/search-results/?{urlencode({'searchRequest': encoded})}"
+        return "https://www.emirates.com/in/english/book/"
+
+    if provider_name == "SriLankan Airlines":
+        return "https://www.srilankan.com/en_uk/plan-and-book/book-flights"
+
+    if provider_name == "Qatar Airways":
+        return "https://www.qatarairways.com/"
+
     code = (airline_code or "").upper()
     if code in AIRLINE_BOOKING_URLS:
         return AIRLINE_BOOKING_URLS[code][1]
@@ -317,7 +365,8 @@ def append_unavailable_genuine_providers(
 
     candidate_sites: list[tuple[str, str]] = []
     airline_code = (itinerary.airline_code or "").upper()
-    if airline_code in AIRLINE_BOOKING_URLS:
+    is_multi_airline = (itinerary.airline_name or "").strip().lower() == "multiple airlines"
+    if not is_multi_airline and airline_code in AIRLINE_BOOKING_URLS:
         candidate_sites.append((AIRLINE_BOOKING_URLS[airline_code][0], "airline"))
 
     for site_name, ptype in (

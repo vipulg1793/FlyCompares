@@ -254,3 +254,71 @@ class DuffelAndSerpApiWorkflowTests(TestCase):
         )
         cabin_labels = dict(FlightSearchForm.CABIN_CHOICES)
         self.assertEqual(cabin_labels["business"], "Business Class")
+
+    def test_long_booking_url_and_emirates_srilankan_qatar_multiairline_urls(self):
+        import base64
+        import json
+        from urllib.parse import parse_qs, urlparse
+        from flights.services.booking_sites import build_ota_search_url
+
+        dep = (date.today() + timedelta(days=12)).isoformat()
+        ek_url = build_ota_search_url(
+            "Emirates",
+            origin_code="DXB",
+            destination_code="DEL",
+            departure_date=dep,
+            trip_type="one_way",
+            adults=2,
+            children=1,
+            travel_class="business",
+        )
+        self.assertTrue(ek_url.startswith("https://www.emirates.com/booking/search-results/?searchRequest="))
+        encoded = parse_qs(urlparse(ek_url).query)["searchRequest"][0]
+        payload = json.loads(base64.b64decode(encoded).decode("utf-8"))
+        self.assertEqual(payload["journeyType"], "ONEWAY")
+        self.assertEqual(payload["segments"][0]["departure"], "DXB")
+        self.assertEqual(payload["segments"][0]["arrival"], "DEL")
+        self.assertEqual(payload["segments"][0]["cabinClass"], "J")
+        self.assertEqual(len(payload["passengers"]), 2)
+
+        ul_url = build_ota_search_url(
+            "SriLankan Airlines",
+            origin_code="CMB",
+            destination_code="DEL",
+            departure_date=dep,
+        )
+        self.assertEqual(ul_url, "https://www.srilankan.com/en_uk/plan-and-book/book-flights")
+
+        qr_url = build_ota_search_url(
+            "Qatar Airways",
+            origin_code="DOH",
+            destination_code="DEL",
+            departure_date=dep,
+        )
+        self.assertEqual(qr_url, "https://www.qatarairways.com/")
+
+        # Verify >1200 char booking_url saves cleanly in ProviderBookingOffer (no PostgreSQL DataError)
+        search = FlightSearch.objects.create(
+            origin_code="DXB",
+            destination_code="DEL",
+            departure_date=date.fromisoformat(dep),
+        )
+        itinerary = FlightItinerary.objects.create(
+            search=search,
+            itinerary_signature="ek510",
+            airline_name="Emirates",
+            airline_code="EK",
+            flight_number="EK510",
+            origin_code="DXB",
+            destination_code="DEL",
+            departure_time="04:15",
+            arrival_time="08:55",
+        )
+        long_url = "https://www.emirates.com/booking/search-results/?token=" + ("a" * 2000)
+        offer = ProviderBookingOffer.objects.create(
+            itinerary=itinerary,
+            source_api="Ignav",
+            provider_name="Emirates",
+            booking_url=long_url,
+        )
+        self.assertEqual(len(offer.booking_url), 2055)

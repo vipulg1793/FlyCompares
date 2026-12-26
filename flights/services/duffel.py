@@ -393,7 +393,9 @@ def fetch_duffel_offer_details(itinerary, user=None) -> ProviderComparisonResult
         airline_code = str(owner.get("iata_code") or itinerary.airline_code).upper()
         provider_name = str(owner.get("name") or itinerary.airline_name)
         search = itinerary.search
-        if airline_code == "6E" or provider_name.lower() == "indigo":
+        if (itinerary.airline_name or "").strip().lower() == "multiple airlines" and not owner.get("name"):
+            booking_url = ""
+        elif airline_code == "6E" or provider_name.lower() == "indigo":
             booking_url = build_ota_search_url(
                 "IndiGo",
                 origin_code=itinerary.origin_code,
@@ -408,6 +410,20 @@ def fetch_duffel_offer_details(itinerary, user=None) -> ProviderComparisonResult
                 airline_code=airline_code,
                 flight_number=itinerary.flight_number,
                 currency=currency,
+            )
+        elif airline_code == "EK" or provider_name.lower() == "emirates":
+            booking_url = build_ota_search_url(
+                "Emirates",
+                origin_code=itinerary.origin_code,
+                destination_code=itinerary.destination_code,
+                departure_date=search.departure_date.isoformat(),
+                return_date=search.return_date.isoformat() if search.return_date else None,
+                trip_type=search.trip_type,
+                adults=search.adults,
+                children=search.children,
+                infants=search.infants,
+                travel_class=itinerary.cabin_class,
+                airline_code=airline_code,
             )
         else:
             booking_url = AIRLINE_BOOKING_URLS.get(airline_code, ("", ""))[1]

@@ -377,11 +377,27 @@ def fetch_ignav_booking_offers(itinerary, user=None) -> ProviderComparisonResult
                             curr = pobj.get("currency") or curr
                     except (InvalidOperation, TypeError):
                         pass
-                from .booking_sites import unwrap_tracking_redirect_url
+                from .booking_sites import build_ota_search_url, unwrap_tracking_redirect_url
 
                 raw_url = unwrap_tracking_redirect_url(str(link.get("url") or "").strip())
-                if raw_url.rstrip("/") in ("https://www.airindia.com", "https://airindia.com", "http://www.airindia.com"):
+                stripped_url = raw_url.rstrip("/")
+                if stripped_url in ("https://www.airindia.com", "https://airindia.com", "http://www.airindia.com"):
                     raw_url = "https://www.airindia.com/in/en/book"
+                elif stripped_url in ("https://www.emirates.com", "https://emirates.com", "http://www.emirates.com"):
+                    raw_url = build_ota_search_url(
+                        "Emirates",
+                        origin_code=itinerary.origin_code,
+                        destination_code=itinerary.destination_code,
+                        departure_date=search.departure_date.isoformat(),
+                        return_date=search.return_date.isoformat() if search.return_date else None,
+                        trip_type=search.trip_type,
+                        adults=search.adults,
+                        children=search.children,
+                        infants=search.infants,
+                        travel_class=itinerary.cabin_class,
+                    )
+                elif stripped_url in ("https://www.srilankan.com", "https://srilankan.com", "http://www.srilankan.com"):
+                    raw_url = "https://www.srilankan.com/en_uk/plan-and-book/book-flights"
                 offers.append(
                     NormalizedBookingOffer(
                         source_api="Ignav",

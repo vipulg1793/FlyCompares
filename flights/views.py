@@ -388,29 +388,37 @@ def book_provider_offer_view(request, offer_id: int):
     parsed = urlparse(target_url)
 
     if not target_url or parsed.scheme not in ("http", "https"):
+        logger.warning(
+            "Invalid booking URL for offer_id=%s provider=%s",
+            offer.id,
+            offer.provider_name,
+        )
         messages.error(
             request,
             f"Booking URL is currently unavailable for {offer.provider_name}. Please choose another provider or refresh live prices.",
         )
         return redirect("flights:compare_price", itinerary_id=itinerary.id)
 
-    BookingClick.objects.create(
-        user=request.user if request.user.is_authenticated else None,
-        search=itinerary.search,
-        itinerary=itinerary,
-        provider_offer=offer,
-        airline_name=itinerary.airline_name,
-        flight_number=itinerary.flight_number,
-        provider_name=offer.provider_name,
-        source_api=offer.source_api,
-        origin_code=itinerary.origin_code,
-        destination_code=itinerary.destination_code,
-        price=offer.total_price,
-        currency=offer.currency,
-        booking_url=target_url,
-        ip_address=_client_ip(request),
-        user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:300],
-    )
+    try:
+        BookingClick.objects.create(
+            user=request.user if request.user.is_authenticated else None,
+            search=itinerary.search,
+            itinerary=itinerary,
+            provider_offer=offer,
+            airline_name=(itinerary.airline_name or "")[:120],
+            flight_number=(itinerary.flight_number or "")[:40],
+            provider_name=(offer.provider_name or "")[:120],
+            source_api=(offer.source_api or "")[:40],
+            origin_code=itinerary.origin_code,
+            destination_code=itinerary.destination_code,
+            price=offer.total_price,
+            currency=(offer.currency or "INR")[:3],
+            booking_url=target_url,
+            ip_address=_client_ip(request),
+            user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:300],
+        )
+    except Exception as exc:
+        logger.exception("Failed to record BookingClick for offer_id=%s: %s", offer.id, exc)
     return HttpResponseRedirect(target_url)
 
 
